@@ -1,0 +1,342 @@
+-----------------------
+--   BossBeats.lua   --
+-----------------------
+
+----
+local addon = LibStub("AceAddon-3.0"):NewAddon("BossBeats", "AceConsole-3.0", "AceEvent-3.0",  "AceTimer-3.0")
+ACR = LibStub("AceConfigRegistry-3.0")
+---BossBeats.Version = GetAddOnMetadata("BossBeats", "Version")
+----
+
+-- Logging defines
+----
+addon.LOGLEVEL = {};
+addon.LOGLEVEL.NONE = 0;
+addon.LOGLEVEL.ERROR = 1;
+addon.LOGLEVEL.WARNING = 2;
+addon.LOGLEVEL.DEBUG = 3;
+addon.DebugLevel = addon.LOGLEVEL.DEBUG
+addon.LogSerial = 0
+addon.Log = {}
+----
+
+----
+addon.defaults = {
+    profile =  {
+		enabled = true,
+		musicFolder = "Interface/Music/",
+		musicDB = {}
+    },
+}
+
+
+function addon:BuildTrackList()
+	local trackList = {}
+
+    -- Temporary lookup table to prevent duplicates
+    local seen = {}
+
+    for _, track in pairs(self.db.profile.musicDB) do
+        if track ~= "" and not seen[track] then
+            table.insert(trackList, track)
+            seen[track] = true
+        end
+    end
+
+	return trackList
+end
+
+
+function addon:BuildOptionsTable()
+
+
+	self.options = {
+		name = "Boss Beats",
+		handler = addon,
+		type = "group",
+		args = {
+
+			enableButton = {
+				name = "Enable Addon",
+				order = 1,
+				type = "toggle",
+				desc = "Turn the addon on or off.",
+				get = function(info) return self.db.profile.enabled end,
+				set = function(info,val) 
+					self.db.profile.enabled = val
+					if self.db.profile.enabled == true then
+						self:Enable()
+					else
+						self:Disable()
+					end
+				end
+			},
+
+			musicFolderInput = {
+				type = "input",
+				name = "Music Folder",
+				order = 2,
+				desc = "Where your music is stored. Must be in the Interface folder. Defaults to Interface/Music/",
+				usage = "Usage: Interface/PATH/",
+				get = function(info) return self.db.profile.musicFolder end,
+				set = function(info,val) 
+					self.db.profile.musicFolder = val
+				end,
+			},
+
+			add = {
+				type = "execute",
+				name = "Add New Mapping",
+				order = 3,
+				func = function()
+
+					local base = "New Encounter"
+					local name = base
+					local i = 1
+
+					while self.db.profile.musicDB[name] do
+						name = base .. " " .. i
+						i = i + 1
+					end
+
+					self.db.profile.musicDB[name] = ""
+					self:RefreshOptions()
+				end
+			}        
+		},
+	}
+
+	local bossArgs = self:BuildBossTrackMapping(4)
+
+	-- Merge bossArgs into options
+	for k, v in pairs(bossArgs) do
+		self.options.args[k] = v
+	end
+
+	return self.options
+end
+
+
+function addon:BuildBossTrackMapping(startOrder)
+    local args = {}
+    local order = startOrder
+	local trackList = self:BuildTrackList()
+
+
+    for encounter, track in pairs(self.db.profile.musicDB) do
+
+        local key = encounter -- capture for closure
+
+        -- Row group, inline
+        args["row_" .. key] = {
+            type = "group",
+            inline = true,
+            name = key, -- shows boss name as row header
+            order = order,
+            args = {
+                bossName = {
+                    type = "input",
+                    name = "",
+                    width = 1.0,
+					order = 1,
+                    get = function() return key end,
+                    set = function(_, newName)
+                        if newName == "" or newName == key then return end
+                        local currentTrack = self.db.profile.musicDB[key]
+                        self.db.profile.musicDB[key] = nil
+                        self.db.profile.musicDB[newName] = currentTrack
+                        self:RefreshOptions()
+                    end
+                },
+                trackInput = {
+                    type = "input",
+                    name = "",
+                    width = 1.0,
+					order = 2,
+                    get = function() return self.db.profile.musicDB[key] end,
+                    set = function(_, val)
+                        self.db.profile.musicDB[key] = val
+                    end
+                },
+                trackSelect = {
+                    type = "select",
+                    name = "",
+                    width = 0.8,
+					order = 3,
+                    values = function()
+                        -- list all files in music folder
+                        local t = {}
+                        -- for simplicity, assume you have a table BossBeats.MusicFiles prebuilt
+                        for _, file in ipairs(trackList or {}) do
+                            t[file] = file
+                        end
+                        return t
+                    end,
+                    set = function(_, val)
+                        self.db.profile.musicDB[key] = val
+                    end
+                },
+                deleteButton = {
+                    type = "execute",
+                    name = "X",
+                    width = 0.2,
+					order = 4,
+                    func = function()
+                        self.db.profile.musicDB[key] = nil
+                        self:RefreshOptions()
+                    end
+                }
+            }
+        }
+
+        order = order + 1
+    end
+
+	return args
+end
+
+
+
+function addon:RefreshOptions()
+
+    self:BuildOptionsTable()
+
+    LibStub("AceConfigRegistry-3.0"):NotifyChange("BossBeats")
+end
+----
+
+
+-- OnInitialize --
+---- Called before all addons have loaded, but after saved variables have loaded. --
+function addon:OnInitialize()	
+	self:Debug("OnInitialize()");
+
+	-- Load settings --
+	self.db = LibStub("AceDB-3.0"):New("BossBeatsData", self.defaults, true) -- Creates DB object to use with Ace
+	
+	-- Options Setup --
+    self:RefreshOptions()
+	LibStub("AceConfig-3.0"):RegisterOptionsTable("BossBeats", self.options, {"bossbeats", "bb"})
+	self.optionsFrame = LibStub("AceConfigDialog-3.0"):AddToBlizOptions("BossBeats", "Boss Beats")
+
+	self:RegisterEvents( {
+		"ENCOUNTER_START", "ENCOUNTER_END"
+	})
+end
+----
+
+
+
+-- OnEnable --
+---- Called when the addon is enabled, and on log-in and /reload, after all addons have loaded
+function addon:OnEnable()
+	self:Debug("Enabled.")
+end	
+----
+
+
+-- OnDisable --
+---- Called when the addon is disabled
+function addon:OnDisable()
+	self:Debug("Disabled.")
+end
+----
+
+
+-- RegisterEvents --
+---- Iterates through the supplied table of events, and registers each event to the guide frame.
+function addon:RegisterEvents(eventtable)
+	for _, event in ipairs(eventtable) do
+		self:RegisterEvent(event)
+	end
+end
+----
+
+
+-- RegistChatCommands --
+---- Registers chat commands using AceConsole
+function addon:RegisterChatCommands()
+	self:RegisterChatCommand("bb", "ChatCommand")
+	self:RegisterChatCommand("bossbeats", "ChatCommand")
+	self:RegisterChatCommand("BossBeats", "ChatCommand")
+end
+----
+
+
+-- Error --
+---- displays error in chat
+function addon:Error(message)
+	if message ~= nil then
+		local msg = "|cffcc0000ERROR|r-"..message
+		self:Print( msg )
+		self:AddLog(msg)
+	end
+end
+----
+
+
+
+-- Debug --
+---- If high enough debug level enabled, 
+function addon:Debug(message,level)
+	if message ~= nil then
+		level = level or self.LOGLEVEL.DEBUG
+		if self.DebugLevel >= level then
+			local msg = "|cffcc0000DEBUG|r-"..message
+			self:Print( msg )
+		end
+	end
+end
+----
+
+
+-- ChatCommand --
+---- Handles chat commands
+function addon:ChatCommand(input)
+    if not input or input:trim() == "" then
+		LibStub("AceConfigDialog-3.0"):Open("BossBeats")
+    else
+        LibStub("AceConfigCmd-3.0"):HandleCommand("bb", "BossBeats", input)
+    end
+end
+----
+
+
+-- ENCOUNTER_START event --
+---- Handles ENCOUNTER_START event
+function addon:ENCOUNTER_START(eventName, encounterID, encounterName, difficultyID, groupSize)
+    
+
+	self:Debug("ENCOUNTER_START("..encounterID..", "..encounterName..", "..difficultyID..", "..groupSize..")")
+	
+	-- Look up encounterName in music table
+	if self.db.profile.musicDB[encounterName] ~= nil then
+		-- if music found, play it, and set music to playing
+		local trackPath = self.db.profile.musicFolder..self.db.profile.musicDB[encounterName]
+		self.musicPlaying = PlayMusic(trackPath)
+		self:Debug("STARTED ENCOUNTER: "..encounterName..". Playing track "..trackPath)
+	else
+		self:Debug("STARTED ENCOUNTER: "..encounterName..". No track found.")
+		-- TODO: Play fallback track if present?
+		-- TODO: Ask player if they want to add the track - button? In chat log? use WoW's hyperlink system and SetItemRef I guess?
+	end
+
+	-- TODO: prevent music playing when one is already playing?
+
+	
+end
+----
+
+
+-- ENCOUNTER_END event --
+---- Handles ENCOUNTER_END event
+function addon:ENCOUNTER_END(eventName, encounterID, encounterName, difficultyID, groupSize, success)
+    self:Debug("ENCOUNTER_END("..encounterID..", "..encounterName..", "..difficultyID..", "..groupSize..", "..success..")")
+	if self.musicPlaying then
+		-- TODO: Fade out nicely
+		StopMusic()
+	end
+
+	-- 
+end
+----
