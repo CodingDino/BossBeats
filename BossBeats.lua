@@ -103,7 +103,7 @@ function addon:BuildOptionsTable()
 					self.db.profile.musicDB[name] = ""
 					table.insert(self.db.profile.musicOrder, 1, name)
 
-					self:RefreshOptions()
+					self:FullRebuild()
 				end
 			}        
 		},
@@ -199,7 +199,7 @@ function addon:BuildBossTrackMapping(startOrder)
 								break
 							end
 						end
-                        self:RefreshOptions()
+                        self:FullRebuild()
                     end
                 }
             }
@@ -213,11 +213,22 @@ end
 
 
 
+----
 function addon:RefreshOptions()
 
     self:BuildOptionsTable()
+	ACR:NotifyChange("BossBeats")
+	
+end
+----
+
+----
+function addon:FullRebuild()
+
+    self:BuildOptionsTable()
 	LibStub("AceConfig-3.0"):RegisterOptionsTable("BossBeats", self.options, {"bossbeats", "bb"})
-    ACR:NotifyChange("BossBeats")
+    self:RegisterChatCommand("bb", "OpenOptions")
+	ACR:NotifyChange("BossBeats")
 	
 end
 ----
@@ -241,7 +252,6 @@ function addon:OnInitialize()
 	-- Options Setup --
 	self:BuildOptionsTable()
 	LibStub("AceConfig-3.0"):RegisterOptionsTable("BossBeats", self.options, {"bossbeats", "bb"})
-	self.optionsFrame = LibStub("AceConfigDialog-3.0"):AddToBlizOptions("BossBeats", "Boss Beats")
 	self:RegisterChatCommand("bb", "OpenOptions")
 
 	self:RegisterEvents( {
