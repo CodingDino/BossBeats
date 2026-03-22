@@ -25,7 +25,8 @@ addon.defaults = {
     profile =  {
 		enabled = true,
 		musicFolder = "Interface/Music/",
-		musicDB = {}
+		musicDB = {},
+		musicOrder = {}
     },
 }
 
@@ -100,6 +101,8 @@ function addon:BuildOptionsTable()
 					end
 
 					self.db.profile.musicDB[name] = ""
+					table.insert(self.db.profile.musicOrder, 1, name)
+
 					self:RefreshOptions()
 				end
 			}        
@@ -123,15 +126,16 @@ function addon:BuildBossTrackMapping(startOrder)
 	local trackList = self:BuildTrackList()
 
 
-    for encounter, track in pairs(self.db.profile.musicDB) do
-
+    --for encounter, track in pairs(self.db.profile.musicDB) do
+	for _, encounter in ipairs(self.db.profile.musicOrder) do
+		local track = self.db.profile.musicDB[encounter]
         local key = encounter -- capture for closure
 
         -- Row group, inline
         args["row_" .. key] = {
             type = "group",
             inline = true,
-            name = key, -- shows boss name as row header
+            name = "",
             order = order,
             args = {
                 bossName = {
@@ -143,6 +147,12 @@ function addon:BuildBossTrackMapping(startOrder)
                     set = function(_, newName)
                         if newName == "" or newName == key then return end
                         local currentTrack = self.db.profile.musicDB[key]
+						for i, v in ipairs(self.db.profile.musicOrder) do
+							if v == key then
+								self.db.profile.musicOrder[i] = newName
+								break
+							end
+						end
                         self.db.profile.musicDB[key] = nil
                         self.db.profile.musicDB[newName] = currentTrack
                         self:RefreshOptions()
@@ -183,6 +193,12 @@ function addon:BuildBossTrackMapping(startOrder)
 					order = 4,
                     func = function()
                         self.db.profile.musicDB[key] = nil
+						for i, v in ipairs(self.db.profile.musicOrder) do
+							if v == key then
+								table.remove(self.db.profile.musicOrder, i)
+								break
+							end
+						end
                         self:RefreshOptions()
                     end
                 }
@@ -200,8 +216,9 @@ end
 function addon:RefreshOptions()
 
     self:BuildOptionsTable()
-
-    LibStub("AceConfigRegistry-3.0"):NotifyChange("BossBeats")
+	LibStub("AceConfig-3.0"):RegisterOptionsTable("BossBeats", self.options, {"bossbeats", "bb"})
+    ACR:NotifyChange("BossBeats")
+	
 end
 ----
 
@@ -214,8 +231,15 @@ function addon:OnInitialize()
 	-- Load settings --
 	self.db = LibStub("AceDB-3.0"):New("BossBeatsData", self.defaults, true) -- Creates DB object to use with Ace
 	
+	-- TEMP - once this has been run for all older versions it could be removed
+	if #self.db.profile.musicOrder == 0 then
+		for k in pairs(self.db.profile.musicDB) do
+			table.insert(self.db.profile.musicOrder, k)
+		end
+	end
+
 	-- Options Setup --
-    self:RefreshOptions()
+	self:BuildOptionsTable()
 	LibStub("AceConfig-3.0"):RegisterOptionsTable("BossBeats", self.options, {"bossbeats", "bb"})
 	self.optionsFrame = LibStub("AceConfigDialog-3.0"):AddToBlizOptions("BossBeats", "Boss Beats")
 	self:RegisterChatCommand("bb", "OpenOptions")
