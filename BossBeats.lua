@@ -26,7 +26,10 @@ addon.defaults = {
 		enabled = true,
 		musicFolder = "Interface/Music/",
 		musicDB = {},
-		musicOrder = {}
+		musicOrder = {},
+        useEncounterVolume = false,  -- TOGGLE ON/OFF
+        encounterVolume = 0.5,       -- default volume 50%
+        previousVolume = nil,        -- to store volume before encounter
     },
 }
 
@@ -52,7 +55,7 @@ function addon:BuildOptionsTable()
 
 
 	self.options = {
-		name = "Boss Beats",
+		name = "BossBeats",
 		handler = addon,
 		type = "group",
 		args = {
@@ -72,7 +75,6 @@ function addon:BuildOptionsTable()
 					end
 				end
 			},
-
 			musicFolderInput = {
 				type = "input",
 				name = "Music Folder",
@@ -84,36 +86,77 @@ function addon:BuildOptionsTable()
 					self.db.profile.musicFolder = val
 				end,
 			},
-
-			add = {
-				type = "execute",
-				name = "Add New Mapping",
+			volumeSettings = {
+				type = "group",
+				inline = true,
+				name = "",
 				order = 3,
-				func = function()
+				args = {
+					useEncounterVolume = {
+						type = "toggle",
+						name = "Use Encounter Volume",
+						order = 1,
+						desc = "Enable setting music volume specifically for boss encounters.",
+						get = function(info) return self.db.profile.useEncounterVolume end,
+						set = function(info, val)
+							self.db.profile.useEncounterVolume = val
+						end
+					},
+					encounterVolumeSlider = {
+						type = "range",
+						name = "Encounter Volume",
+						order = 2,
+						desc = "Set the music volume for encounters (0 = silent, 1 = full).",
+						min = 0,
+						max = 1,
+						step = 0.01,
+						isPercent = true,
+						get = function(info) return self.db.profile.encounterVolume end,
+						set = function(info, val)
+							self.db.profile.encounterVolume = val
+						end,
+						disabled = function() return not self.db.profile.useEncounterVolume end
+					},
+				}
+			},
+			encounters = {
+				type = "group",
+				inline = true,
+				name = "Encounters",
+				order = 4,
+				args = {
 
-					local base = "New Encounter"
-					local name = base
-					local i = 1
+					add = {
+						type = "execute",
+						name = "Add New Mapping",
+						order = 1,
+						func = function()
 
-					while self.db.profile.musicDB[name] do
-						name = base .. " " .. i
-						i = i + 1
-					end
+							local base = "New Encounter"
+							local name = base
+							local i = 1
 
-					self.db.profile.musicDB[name] = ""
-					table.insert(self.db.profile.musicOrder, 1, name)
+							while self.db.profile.musicDB[name] do
+								name = base .. " " .. i
+								i = i + 1
+							end
 
-					self:FullRebuild()
-				end
-			}        
+							self.db.profile.musicDB[name] = ""
+							table.insert(self.db.profile.musicOrder, 1, name)
+
+							self:FullRebuild()
+						end
+					}
+				}
+			},
 		},
 	}
 
-	local bossArgs = self:BuildBossTrackMapping(4)
+	local bossArgs = self:BuildBossTrackMapping(2)
 
 	-- Merge bossArgs into options
 	for k, v in pairs(bossArgs) do
-		self.options.args[k] = v
+		self.options.args["encounters"].args[k] = v
 	end
 
 	return self.options
@@ -189,7 +232,7 @@ function addon:BuildBossTrackMapping(startOrder)
                 deleteButton = {
                     type = "execute",
                     name = "X",
-                    width = 0.2,
+                    width = 0.3,
 					order = 4,
                     func = function()
                         self.db.profile.musicDB[key] = nil
@@ -252,6 +295,7 @@ function addon:OnInitialize()
 	-- Options Setup --
 	self:BuildOptionsTable()
 	LibStub("AceConfig-3.0"):RegisterOptionsTable("BossBeats", self.options, {"bossbeats", "bb"})
+	LibStub("AceConfigDialog-3.0"):AddToBlizOptions("BossBeats", "Boss Beats")
 	self:RegisterChatCommand("bb", "OpenOptions")
 
 	self:RegisterEvents( {
@@ -346,10 +390,17 @@ end
 -- ENCOUNTER_START event --
 ---- Handles ENCOUNTER_START event
 function addon:ENCOUNTER_START(eventName, encounterID, encounterName, difficultyID, groupSize)
-    
 
 	self:Debug("ENCOUNTER_START("..encounterID..", "..encounterName..", "..difficultyID..", "..groupSize..")")
-	
+
+    -- Only change volume if the toggle is enabled
+    if self.db.profile.useEncounterVolume then
+        -- Save current music volume
+        self.db.profile.previousVolume = tonumber(GetCVar("Sound_MusicVolume"))
+        -- Set to encounter volume
+        SetCVar("Sound_MusicVolume", self.db.profile.encounterVolume)
+    end
+
 	-- Look up encounterName in music table
 	if self.db.profile.musicDB[encounterName] ~= nil then
 		-- if music found, play it, and set music to playing
@@ -376,8 +427,14 @@ function addon:ENCOUNTER_END(eventName, encounterID, encounterName, difficultyID
 	if self.musicPlaying then
 		-- TODO: Fade out nicely
 		StopMusic()
+        self.musicPlaying = nil
 	end
 
+    -- Restore previous volume if it was saved
+    if self.db.profile.useEncounterVolume and self.db.profile.previousVolume then
+        SetCVar("Sound_MusicVolume", self.db.profile.previousVolume)
+        self.db.profile.previousVolume = nil
+    end
 	-- 
 end
 ----
