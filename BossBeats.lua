@@ -218,6 +218,7 @@ function addon:OnInitialize()
     self:RefreshOptions()
 	LibStub("AceConfig-3.0"):RegisterOptionsTable("BossBeats", self.options, {"bossbeats", "bb"})
 	self.optionsFrame = LibStub("AceConfigDialog-3.0"):AddToBlizOptions("BossBeats", "Boss Beats")
+	self:RegisterChatCommand("bb", "OpenOptions")
 
 	self:RegisterEvents( {
 		"ENCOUNTER_START", "ENCOUNTER_END"
@@ -225,6 +226,12 @@ function addon:OnInitialize()
 end
 ----
 
+
+----
+function addon:OpenOptions()
+    LibStub("AceConfigDialog-3.0"):Open("BossBeats")
+end
+----
 
 
 -- OnEnable --
