@@ -30,6 +30,7 @@ addon.defaults = {
         useEncounterVolume = false,  -- TOGGLE ON/OFF
         encounterVolume = 0.5,       -- default volume 50%
         previousVolume = nil,        -- to store volume before encounter
+		fadeOutDuration = 3
     },
 }
 
@@ -117,6 +118,20 @@ function addon:BuildOptionsTable()
 						end,
 						disabled = function() return not self.db.profile.useEncounterVolume end
 					},
+					fadeOutDurationSlider = {
+						type = "range",
+						name = "Fade Out Duration",
+						order = 3,
+						desc = "Set how long the music should take to fade out when an encounter ends, in seconds (0 = instant/no fade).",
+						min = 0,
+						max = 5,
+						step = 0.01,
+						isPercent = false,
+						get = function(info) return self.db.profile.fadeOutDuration end,
+						set = function(info, val)
+							self.db.profile.fadeOutDuration = val
+						end,
+					},
 				}
 			},
 			encounters = {
@@ -198,7 +213,7 @@ function addon:BuildBossTrackMapping(startOrder)
 						end
                         self.db.profile.musicDB[key] = nil
                         self.db.profile.musicDB[newName] = currentTrack
-                        self:RefreshOptions()
+                        self:FullRebuild()
                     end
                 },
                 trackInput = {
@@ -393,10 +408,12 @@ function addon:ENCOUNTER_START(eventName, encounterID, encounterName, difficulty
 
 	self:Debug("ENCOUNTER_START("..encounterID..", "..encounterName..", "..difficultyID..", "..groupSize..")")
 
+	-- Save current music volume
+	self.db.profile.previousVolume = tonumber(GetCVar("Sound_MusicVolume"))
+	self:Debug("Recorded volume as:"..self.db.profile.previousVolume)
+
     -- Only change volume if the toggle is enabled
     if self.db.profile.useEncounterVolume then
-        -- Save current music volume
-        self.db.profile.previousVolume = tonumber(GetCVar("Sound_MusicVolume"))
         -- Set to encounter volume
         SetCVar("Sound_MusicVolume", self.db.profile.encounterVolume)
     end
@@ -424,17 +441,52 @@ end
 ---- Handles ENCOUNTER_END event
 function addon:ENCOUNTER_END(eventName, encounterID, encounterName, difficultyID, groupSize, success)
     self:Debug("ENCOUNTER_END("..encounterID..", "..encounterName..", "..difficultyID..", "..groupSize..", "..success..")")
-	if self.musicPlaying then
-		-- TODO: Fade out nicely
-		StopMusic()
-        self.musicPlaying = nil
+	if self.musicPlaying and not self.fadeTimer then
+		--- fade out!
+		self:StartVolumeFade(0, self.db.profile.fadeOutDuration);
 	end
-
-    -- Restore previous volume if it was saved
-    if self.db.profile.useEncounterVolume and self.db.profile.previousVolume then
-        SetCVar("Sound_MusicVolume", self.db.profile.previousVolume)
-        self.db.profile.previousVolume = nil
-    end
-	-- 
 end
 ----
+
+
+function addon:StartVolumeFade(targetVolume, duration)
+
+    local startVolume = tonumber(GetCVar("Sound_MusicVolume")) or 0
+    local elapsed = 0
+    local stepTime = 0.05
+
+    self:Debug("Starting volume fade from "..startVolume.." to "..targetVolume)
+
+    self.fadeTimer = self:ScheduleRepeatingTimer(function()
+        elapsed = elapsed + stepTime
+
+        local t = elapsed / duration
+        if t >= 1 then
+            SetCVar("Sound_MusicVolume", targetVolume)
+
+            -- Stop timer
+            self:CancelTimer(self.fadeTimer)
+            self.fadeTimer = nil
+
+            self:Debug("Fade complete")
+
+			if self.musicPlaying and not self.fadeTimer then
+				StopMusic()
+				self.musicPlaying = nil
+			end
+
+    		self:Debug("Setting volume back to "..self.db.profile.previousVolume)
+
+			-- Restore previous volume
+			SetCVar("Sound_MusicVolume", self.db.profile.previousVolume)
+			-- 
+
+            return
+		else
+			-- Linear interpolation
+			local newVolume = startVolume + (targetVolume - startVolume) * t
+			SetCVar("Sound_MusicVolume", newVolume)
+        end
+
+    end, stepTime)
+end
