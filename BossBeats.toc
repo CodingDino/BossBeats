@@ -30,3 +30,6 @@ Libraries\Ace3\AceSerializer-3.0\AceSerializer-3.0.xml
 Libraries\Ace3\Ace3.lua
 
 BossBeats.lua
+BossBeats_Log.lua
+BossBeats_EncounterData.lua
+BossBeats_Options.lua

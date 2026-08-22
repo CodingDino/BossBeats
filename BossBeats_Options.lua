@@ -1,0 +1,343 @@
+
+local addon = LibStub("AceAddon-3.0"):GetAddon("BossBeats")
+ACR = LibStub("AceConfigRegistry-3.0")
+
+
+
+
+----
+function addon:OpenOptions()
+    LibStub("AceConfigDialog-3.0"):Open("BossBeats")
+end
+----
+
+
+
+----
+local addedOptions = false
+function addon:FullOptionsRebuild()
+
+	-- Options Setup --
+	self:BuildOptionsTable()
+	LibStub("AceConfig-3.0"):RegisterOptionsTable("BossBeats", self.options, {"bossbeats", "bb"})
+	if not addedOptions then
+        LibStub("AceConfigDialog-3.0"):AddToBlizOptions("BossBeats", "Boss Beats")
+        addedOptions = true
+    end
+    self:RegisterChatCommand("bb", "OpenOptions")
+	ACR:NotifyChange("BossBeats")
+	
+end
+----
+
+
+----
+function addon:BuildTrackList()
+	local trackList = {}
+
+    -- Temporary lookup table to prevent duplicates
+    local seen = {}
+
+    for _, track in pairs(self.db.profile.mapping) do
+        if track ~= "" and not seen[track] then
+            table.insert(trackList, track)
+            seen[track] = true
+        end
+    end
+
+	return trackList
+end
+----
+
+
+----
+function addon:BuildOptionsTable()
+    local args = {
+        optionsHeader = {
+            type = "header",
+            name = "Options",
+            order = 1,
+        },
+
+        settings = {
+            type = "group",
+            name = "Settings",
+            order = 2,
+            inline = true,
+            args = self:BuildSettingsSubtable()
+        },
+
+        encountersHeader = {
+            type = "header",
+            name = "Encounters",
+            order = 3,
+        },
+    }
+
+    args = self:BuildBossTrackMapping(4, args)
+
+    self.options = {
+		name = "BossBeats",
+		handler = addon,
+		type = "group",
+		args = args
+    }
+
+	return self.options
+end
+----
+
+----
+function addon:BuildSettingsSubtable()
+
+    local args = {
+			enableButton = {
+				name = "Enable Addon",
+				order = 1,
+				type = "toggle",
+				desc = "Turn the addon on or off.",
+				get = function(info) return self.db.profile.enabled end,
+				set = function(info,val) 
+					self.db.profile.enabled = val
+					if self.db.profile.enabled == true then
+						self:Enable()
+					else
+						self:Disable()
+					end
+				end
+			},
+			musicFolderInput = {
+				type = "input",
+				name = "Music Folder",
+				order = 2,
+				desc = "Where your music is stored. Must be in the Interface folder. Defaults to Interface/Music/",
+				usage = "Usage: Interface/PATH/",
+				get = function(info) return self.db.profile.musicFolder end,
+				set = function(info,val) 
+					self.db.profile.musicFolder = val
+				end,
+			},
+			volumeSettings = {
+				type = "group",
+				inline = true,
+				name = "",
+				order = 3,
+				args = {
+					useEncounterVolume = {
+						type = "toggle",
+						name = "Use Encounter Volume",
+						order = 1,
+						desc = "Enable setting music volume specifically for boss encounters.",
+						get = function(info) return self.db.profile.useEncounterVolume end,
+						set = function(info, val)
+							self.db.profile.useEncounterVolume = val
+						end
+					},
+					encounterVolumeSlider = {
+						type = "range",
+						name = "Encounter Volume",
+						order = 2,
+						desc = "Set the music volume for encounters (0 = silent, 1 = full).",
+						min = 0,
+						max = 1,
+						step = 0.01,
+						isPercent = true,
+						get = function(info) return self.db.profile.encounterVolume end,
+						set = function(info, val)
+							self.db.profile.encounterVolume = val
+						end,
+						disabled = function() return not self.db.profile.useEncounterVolume end
+					},
+					fadeOutDurationSlider = {
+						type = "range",
+						name = "Fade Out Duration",
+						order = 3,
+						desc = "Set how long the music should take to fade out when an encounter ends, in seconds (0 = instant/no fade).",
+						min = 0,
+						max = 5,
+						step = 0.01,
+						isPercent = false,
+						get = function(info) return self.db.profile.fadeOutDuration end,
+						set = function(info, val)
+							self.db.profile.fadeOutDuration = val
+						end,
+					},
+				}
+			},
+        }
+    return args
+end
+----
+
+----
+function addon:BuildBossTrackMapping(startOrder, args)
+
+    print("BuildBossTrackMapping called")
+    print("encounter count:", self.encounterData and #self.encounterData or "NIL")
+
+    --local args = {}
+    local trackList = self:BuildTrackList()
+    local expansionCount = startOrder
+    local typeCount = {}
+    local instanceCount = {}
+    local encounterCount = {}
+
+    for _, encounter in ipairs(self.encounterData) do
+
+        local expansionName = encounter.expansion
+        local instanceType = encounter.instanceType
+        local instanceName = encounter.instance
+
+        local expansionKey = "expansion_" .. expansionName
+        local typeKey = "type_" .. instanceType
+        local instanceKey = "instance_" .. instanceName
+        local encounterKey = "encounter_" .. encounter.id
+
+        -- Create Expansion group if it doesn't exist
+        if not args[expansionKey] then
+
+            expansionCount = expansionCount + 1
+
+            args[expansionKey] = {
+                type = "group",
+                name = expansionName,
+                order = expansionCount,
+                args = {},
+            }
+
+            typeCount[expansionKey] = 0
+            instanceCount[expansionKey] = {}
+            encounterCount[expansionKey] = {}
+
+        end
+
+        local expansionGroup = args[expansionKey]
+
+        -- Create Instance Type group if it doesn't exist
+        if not expansionGroup.args[typeKey] then
+            
+            typeCount[expansionKey] = typeCount[expansionKey] + 1
+
+            expansionGroup.args[typeKey] = {
+                type = "group",
+                name = instanceType,
+                order = typeCount[expansionKey],
+                args = {},
+            }
+
+            instanceCount[expansionKey][typeKey] = 0
+            encounterCount[expansionKey][typeKey] = {}
+        end
+
+        local typeGroup = expansionGroup.args[typeKey]
+
+        -- Create Instance group if it doesn't exist
+        if not typeGroup.args[instanceKey] then
+
+            instanceCount[expansionKey][typeKey] = instanceCount[expansionKey][typeKey] + 1
+
+            typeGroup.args[instanceKey] = {
+                type = "group",
+                name = instanceName,
+                order = instanceCount[expansionKey][typeKey],
+                args = {},
+            }
+            encounterCount[expansionKey][typeKey][instanceKey] = 0
+        end
+
+        local instanceGroup = typeGroup.args[instanceKey]
+
+        encounterCount[expansionKey][typeKey][instanceKey] = encounterCount[expansionKey][typeKey][instanceKey] + 1
+
+        -- Add the encounter itself
+        instanceGroup.args[encounterKey] = {
+            type = "group",
+            inline = true,
+            name = "",
+            order = encounterCount[expansionKey][typeKey][instanceKey],
+            args = self:BuildEncounterRow(encounter, trackList),
+        }
+    end
+
+    return args
+end
+----
+
+
+----
+function addon:BuildEncounterRow(encounter, trackList)
+
+    local id = encounter.id
+
+    return {
+        bossName = {
+            type = "description",
+            name = encounter.name,
+            width = 1.0,
+            order = 1,
+        },
+
+        trackInput = {
+            type = "input",
+            name = "",
+            width = 1.0,
+            order = 2,
+
+            get = function()
+                return self.db.profile.mapping[id] or ""
+            end,
+
+            set = function(_, value)
+                self.db.profile.mapping[id] = value
+            end,
+        },
+
+        trackSelect = {
+            type = "select",
+            name = "",
+            width = 0.8,
+            order = 3,
+
+            values = function()
+                local values = {}
+
+                for _, file in ipairs(trackList) do
+                    values[file] = file
+                end
+
+                return values
+            end,
+
+            get = function()
+                return self.db.profile.mapping[id]
+            end,
+
+            set = function(_, value)
+                self.db.profile.mapping[id] = value
+            end,
+        },
+
+        clearButton = {
+            type = "execute",
+            name = "X",
+            width = 0.3,
+            order = 4,
+
+            func = function()
+                self.db.profile.mapping[id] = nil
+                ACR:NotifyChange("BossBeats")
+            end,
+        },
+    }
+end
+----
+
+
+----
+function addon:RefreshOptions()
+
+    self:BuildOptionsTable()
+	ACR:NotifyChange("BossBeats")
+	
+end
+----
