@@ -62,86 +62,30 @@ end
 
 ----
 function addon:BuildOptionsTable()
-    local args = {
-        optionsHeader = {
-            type = "header",
-            name = "Settings",
-            order = 1,
-        },
-
-        settings = {
-            type = "group",
-            name = "",
-            order = 2,
-            inline = true,
-            args = self:BuildSettingsSubtable()
-        },
-
-        encountersHeader = {
-            type = "header",
-            name = "Encounters",
-            order = 3,
-        },
-
-        newTrackInput = {
-            type = "input",
-            name = "New Track",
-            desc = "Enter the name or path of a music track to add to the available track list.",
-            order = 4,
-            width = 1.5,
-
-            get = function()
-                return self.newTrackInput or ""
-            end,
-
-            set = function(_, value)
-                self.newTrackInput = value
-            end,
-        },
-
-        addTrackButton = {
-            type = "execute",
-            name = "Add Track",
-            desc = "Add the entered track to the available track list.",
-            order = 5,
-            width = 1.0,
-
-            func = function()
-                local track = self.newTrackInput
-
-                if not track or track == "" then
-                    return
-                end
-
-                -- Prevent duplicate tracks
-                for _, existingTrack in ipairs(self.trackList) do
-                    if existingTrack == track then
-                        self.newTrackInput = ""
-                        ACR:NotifyChange("BossBeats")
-                        return
-                    end
-                end
-
-                table.insert(self.trackList, track)
-                
-                table.sort(self.trackList, function(a, b)
-                    return a:lower() < b:lower()
-                end)
-
-                self.newTrackInput = ""
-
-                ACR:NotifyChange("BossBeats")
-            end,
-        },
-    }
-
-    args = self:BuildBossTrackMapping(4, args)
 
     self.options = {
 		name = "BossBeats",
 		handler = addon,
 		type = "group",
-		args = args
+        childGroups = "tab",
+		args =  {
+
+
+        encounters = {
+            type = "group",
+            name = "Encounters",
+            order = 1,
+            args = self:BuildBossTrackMapping(),
+        },
+
+        settings = {
+            type = "group",
+            name = "Settings",
+            order = 2,
+            args = self:BuildSettingsSubtable(),
+        },
+
+    }
     }
 
 	return self.options
@@ -231,16 +175,68 @@ end
 ----
 
 ----
-function addon:BuildBossTrackMapping(startOrder, args)
+function addon:BuildBossTrackMapping()
 
     print("BuildBossTrackMapping called")
     print("encounter count:", self.encounterData and #self.encounterData or "NIL")
 
-    --local args = {}
-    local expansionCount = startOrder
+    local expansionCount = 1
     local typeCount = {}
     local instanceCount = {}
     local encounterCount = {}
+
+    local args = {
+        newTrackInput = {
+            type = "input",
+            name = "New Track",
+            desc = "Enter the name or path of a music track to add to the available track list.",
+            order = 4,
+            width = 1.5,
+
+            get = function()
+                return self.newTrackInput or ""
+            end,
+
+            set = function(_, value)
+                self.newTrackInput = value
+            end,
+        },
+
+        addTrackButton = {
+            type = "execute",
+            name = "Add Track",
+            desc = "Add the entered track to the available track list.",
+            order = 5,
+            width = 1.0,
+
+            func = function()
+                local track = self.newTrackInput
+
+                if not track or track == "" then
+                    return
+                end
+
+                -- Prevent duplicate tracks
+                for _, existingTrack in ipairs(self.trackList) do
+                    if existingTrack == track then
+                        self.newTrackInput = ""
+                        ACR:NotifyChange("BossBeats")
+                        return
+                    end
+                end
+
+                table.insert(self.trackList, track)
+                
+                table.sort(self.trackList, function(a, b)
+                    return a:lower() < b:lower()
+                end)
+
+                self.newTrackInput = ""
+
+                ACR:NotifyChange("BossBeats")
+            end,
+        },
+    }
 
     for _, encounter in ipairs(self.encounterData) do
 
@@ -340,8 +336,8 @@ function addon:BuildEncounterRow(encounter)
         trackSelect = {
             type = "select",
             name = "",
-            width = 0.8,
-            order = 3,
+            width = 1.3,
+            order = 2,
 
             values = function()
                 local values = {}
@@ -362,10 +358,17 @@ function addon:BuildEncounterRow(encounter)
             end,
         },
 
+        trackSpacer = {
+            type = "description",
+            name = "",
+            width = 0.05,
+            order = 3,
+        },
+
         clearButton = {
             type = "execute",
             name = "X",
-            width = 0.3,
+            width = 0.24,
             order = 4,
 
             func = function()
