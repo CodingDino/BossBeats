@@ -21,7 +21,7 @@ function addon:BuildEncounterDatabase()
     print("building encounter data...")
 	local numTiers = EJ_GetNumTiers()
 
-	for tier = 1, numTiers do
+	for tier = numTiers, 1, -1  do
 		local tierName = EJ_GetTierInfo(tier)
 
         -- TODO: How to handle other languages?!
