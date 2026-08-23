@@ -17,6 +17,8 @@ end
 local addedOptions = false
 function addon:FullOptionsRebuild()
 
+    self:BuildTrackList()
+
 	-- Options Setup --
 	self:BuildOptionsTable()
 	LibStub("AceConfig-3.0"):RegisterOptionsTable("BossBeats", self.options, {"bossbeats", "bb"})
@@ -32,20 +34,28 @@ end
 
 
 ----
-function addon:BuildTrackList()
-	local trackList = {}
+function addon:BuildTrackList(rebuild)
+    if self.trackList and not rebuild then
+        return self.trackList
+    end
+
+    self.trackList = {}
 
     -- Temporary lookup table to prevent duplicates
     local seen = {}
 
     for _, track in pairs(self.db.profile.mapping) do
         if track ~= "" and not seen[track] then
-            table.insert(trackList, track)
+            table.insert(self.trackList, track)
             seen[track] = true
         end
     end
 
-	return trackList
+    table.sort(self.trackList, function(a, b)
+        return a:lower() < b:lower()
+    end)
+
+	return self.trackList
 end
 ----
 
@@ -55,13 +65,13 @@ function addon:BuildOptionsTable()
     local args = {
         optionsHeader = {
             type = "header",
-            name = "Options",
+            name = "Settings",
             order = 1,
         },
 
         settings = {
             type = "group",
-            name = "Settings",
+            name = "",
             order = 2,
             inline = true,
             args = self:BuildSettingsSubtable()
@@ -71,6 +81,57 @@ function addon:BuildOptionsTable()
             type = "header",
             name = "Encounters",
             order = 3,
+        },
+
+        newTrackInput = {
+            type = "input",
+            name = "New Track",
+            desc = "Enter the name or path of a music track to add to the available track list.",
+            order = 4,
+            width = 1.5,
+
+            get = function()
+                return self.newTrackInput or ""
+            end,
+
+            set = function(_, value)
+                self.newTrackInput = value
+            end,
+        },
+
+        addTrackButton = {
+            type = "execute",
+            name = "Add Track",
+            desc = "Add the entered track to the available track list.",
+            order = 5,
+            width = 1.0,
+
+            func = function()
+                local track = self.newTrackInput
+
+                if not track or track == "" then
+                    return
+                end
+
+                -- Prevent duplicate tracks
+                for _, existingTrack in ipairs(self.trackList) do
+                    if existingTrack == track then
+                        self.newTrackInput = ""
+                        ACR:NotifyChange("BossBeats")
+                        return
+                    end
+                end
+
+                table.insert(self.trackList, track)
+                
+                table.sort(self.trackList, function(a, b)
+                    return a:lower() < b:lower()
+                end)
+
+                self.newTrackInput = ""
+
+                ACR:NotifyChange("BossBeats")
+            end,
         },
     }
 
@@ -176,7 +237,6 @@ function addon:BuildBossTrackMapping(startOrder, args)
     print("encounter count:", self.encounterData and #self.encounterData or "NIL")
 
     --local args = {}
-    local trackList = self:BuildTrackList()
     local expansionCount = startOrder
     local typeCount = {}
     local instanceCount = {}
@@ -255,7 +315,7 @@ function addon:BuildBossTrackMapping(startOrder, args)
             inline = true,
             name = "",
             order = encounterCount[expansionKey][typeKey][instanceKey],
-            args = self:BuildEncounterRow(encounter, trackList),
+            args = self:BuildEncounterRow(encounter),
         }
     end
 
@@ -265,7 +325,7 @@ end
 
 
 ----
-function addon:BuildEncounterRow(encounter, trackList)
+function addon:BuildEncounterRow(encounter)
 
     local id = encounter.id
 
@@ -277,21 +337,6 @@ function addon:BuildEncounterRow(encounter, trackList)
             order = 1,
         },
 
-        trackInput = {
-            type = "input",
-            name = "",
-            width = 1.0,
-            order = 2,
-
-            get = function()
-                return self.db.profile.mapping[id] or ""
-            end,
-
-            set = function(_, value)
-                self.db.profile.mapping[id] = value
-            end,
-        },
-
         trackSelect = {
             type = "select",
             name = "",
@@ -301,7 +346,7 @@ function addon:BuildEncounterRow(encounter, trackList)
             values = function()
                 local values = {}
 
-                for _, file in ipairs(trackList) do
+                for _, file in ipairs(self.trackList) do
                     values[file] = file
                 end
 
