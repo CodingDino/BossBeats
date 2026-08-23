@@ -18,7 +18,7 @@ addon.encounterData = {}
 
 function addon:BuildEncounterDatabase()
     -- Walk the Encounter Journal here
-    print("building encounter data...")
+    self:Debug("Building encounter data...")
 	local numTiers = EJ_GetNumTiers()
 
 	for tier = numTiers, 1, -1  do
