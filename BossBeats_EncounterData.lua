@@ -101,36 +101,7 @@ function addon:BuildManualEncounters_Forever_Instance()
     local expansionName = "Forever"
     local instanceType = self.INSTANCE_TYPE.DUNGEON
 
-    local instances = {
-
-        -- Ragefire Chasm
-        {
-            name = "Ragefire Chasm",
-            encounters = {
-                { id = 430, name = "Oggleflint" },
-                { id = 431, name = "Taragaman the Hungerer" },
-                { id = 432, name = "Jergosh the Invoker" },
-                { id = 433, name = "Bazzalan" },
-            }
-        },
-
-        -- Wailing Caverns
-        {
-            name = "Wailing Caverns",
-            encounters = {
-                -- Add encounters here
-            }
-        },
-
-        -- The Deadmines
-        {
-            name = "The Deadmines",
-            encounters = {
-                -- Add encounters here
-            }
-        },
-
-    }
+    local instances = self:GetForeverInstances()
 
     for _, instance in ipairs(instances) do
         for _, encounter in ipairs(instance.encounters) do

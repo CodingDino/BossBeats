@@ -34,3 +34,5 @@ BossBeats.lua
 BossBeats_Log.lua
 BossBeats_EncounterData.lua
 BossBeats_Options.lua
+
+BossBeats_ForeverEncounters.lua
