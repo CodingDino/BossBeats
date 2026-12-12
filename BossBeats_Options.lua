@@ -1,6 +1,7 @@
 
 local addon = LibStub("AceAddon-3.0"):GetAddon("BossBeats")
 ACR = LibStub("AceConfigRegistry-3.0")
+local currentlyTesting = nil
 
 ----
 StaticPopupDialogs["BOSSBEATS_DELETE_TRACK"] = {
@@ -225,6 +226,15 @@ function addon:BuildBossTrackMapping()
             end,
         },
     }
+    
+    local groupByExpansion = false -- FOREVER = false, RETAIL = true!
+
+    if not groupByExpansion then
+        local expansionKey = "ALL"
+        typeCount[expansionKey] = 0
+        instanceCount[expansionKey] = {}
+        encounterCount[expansionKey] = {}
+    end
 
     for _, encounter in ipairs(self.encounterData) do
 
@@ -233,12 +243,19 @@ function addon:BuildBossTrackMapping()
         local instanceName = encounter.instance
 
         local expansionKey = "expansion_" .. expansionName
+        if not groupByExpansion then
+            expansionKey = "ALL"
+        end
         local typeKey = "type_" .. instanceType
         local instanceKey = "instance_" .. instanceName
         local encounterKey = "encounter_" .. encounter.id
 
-        -- Create Expansion group if it doesn't exist
-        if not args[expansionKey] then
+
+        local parentGroup = args
+        local parentKey = ""
+        
+        -- Create Expansion group if required and it doesn't exist
+        if groupByExpansion and not args[expansionKey] then
 
             expansionCount = expansionCount + 1
 
@@ -255,14 +272,18 @@ function addon:BuildBossTrackMapping()
 
         end
 
-        local expansionGroup = args[expansionKey]
+        local expansionGroup = args
+
+        if groupByExpansion then
+            expansionGroup = args[expansionKey].args
+        end
 
         -- Create Instance Type group if it doesn't exist
-        if not expansionGroup.args[typeKey] then
-            
+        if not expansionGroup[typeKey] then
+
             typeCount[expansionKey] = typeCount[expansionKey] + 1
 
-            expansionGroup.args[typeKey] = {
+            expansionGroup[typeKey] = {
                 type = "group",
                 name = instanceType,
                 order = typeCount[expansionKey],
@@ -273,14 +294,14 @@ function addon:BuildBossTrackMapping()
             encounterCount[expansionKey][typeKey] = {}
         end
 
-        local typeGroup = expansionGroup.args[typeKey]
+        local typeGroup = expansionGroup[typeKey].args
 
         -- Create Instance group if it doesn't exist
-        if not typeGroup.args[instanceKey] then
+        if not typeGroup[instanceKey] then
 
             instanceCount[expansionKey][typeKey] = instanceCount[expansionKey][typeKey] + 1
 
-            typeGroup.args[instanceKey] = {
+            typeGroup[instanceKey] = {
                 type = "group",
                 name = instanceName,
                 order = instanceCount[expansionKey][typeKey],
@@ -289,12 +310,12 @@ function addon:BuildBossTrackMapping()
             encounterCount[expansionKey][typeKey][instanceKey] = 0
         end
 
-        local instanceGroup = typeGroup.args[instanceKey]
+        local instanceGroup = typeGroup[instanceKey].args
 
         encounterCount[expansionKey][typeKey][instanceKey] = encounterCount[expansionKey][typeKey][instanceKey] + 1
 
         -- Add the encounter itself
-        instanceGroup.args[encounterKey] = {
+        instanceGroup[encounterKey] = {
             type = "group",
             inline = true,
             name = "",
@@ -309,7 +330,7 @@ end
 
 ----
 function addon:BuildTrackListUI()
-    -- TODO: Warn user if they are deleting a track that has music associated with it.
+    -- TODO: Warn user if they are deleting a track that is assigned to an encounter
 
     local args = {}
 
@@ -362,7 +383,33 @@ function addon:BuildTrackListUI()
             name = trackName,
             fontSize = "medium",
             width = 0.9,
-            order = trackOrder * 3 - 2,
+            order = trackOrder * 4 - 3,
+        }
+
+        letterGroup.args["test_" .. trackOrder] = {
+            type = "execute",
+            name = function()
+                if currentlyTesting == trackName then
+                    return "Stop"
+                end
+                return "Test"
+            end,
+            desc = "Test " .. trackName,
+            width = 0.4,
+            order = trackOrder * 4 - 2,
+
+            func = function()
+                if currentlyTesting == trackName then
+                    StopMusic()
+                    currentlyTesting = nil
+                else
+                    StopMusic()
+                    PlayMusic(self.db.profile.musicFolder .. trackName)
+                    currentlyTesting = trackName
+                end
+
+                ACR:NotifyChange("BossBeats")
+            end,
         }
 
         letterGroup.args["delete_" .. trackOrder] = {
@@ -370,7 +417,7 @@ function addon:BuildTrackListUI()
             name = "X",
             desc = "Delete " .. trackName,
             width = 0.24,
-            order = trackOrder * 3-1,
+            order = trackOrder * 4 -1,
             func = function()
                 local mappingCount = 0
 
@@ -398,7 +445,7 @@ function addon:BuildTrackListUI()
             name = "",
             width = 0.05,
             fontSize = "medium",
-            order = trackOrder * 3,
+            order = trackOrder * 4,
         }
     end
 
@@ -449,6 +496,12 @@ function addon:DeleteTrack(trackName)
             table.remove(self.db.profile.trackList, index)
             break
         end
+    end
+
+    -- stop testing if active
+    if currentlyTesting == trackName then
+        StopMusic()
+        currentlyTesting = nil
     end
 
     UIErrorsFrame:AddMessage("Track removed!")
