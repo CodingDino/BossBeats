@@ -38,11 +38,16 @@ function addon:BuildEncounterDatabase()
 
             -- DUNGEONS
             self:BuildEncountersForTier(tierName, self.INSTANCE_TYPE.DUNGEON)
-
-            -- TODO: DELVE MANUAL LIST
         end
 
 	end
+
+    -- Manually build additional encounter data
+
+    -- FOREVER ONLY
+    self:BuildManualEncounters_Forever_Instance()
+
+    self:Debug("Encounter database contains " .. #self.encounterData .. " encounters.", addon.LOGLEVEL.DEBUG)
 
 end
 
@@ -89,4 +94,56 @@ function addon:BuildEncountersForTier(expansionName, instanceType)
 
         instanceIndex = instanceIndex + 1
     end
+end
+
+function addon:BuildManualEncounters_Forever_Instance()
+
+    local expansionName = "Forever"
+    local instanceType = self.INSTANCE_TYPE.DUNGEON
+
+    local instances = {
+
+        -- Ragefire Chasm
+        {
+            name = "Ragefire Chasm",
+            encounters = {
+                { id = 430, name = "Oggleflint" },
+                { id = 431, name = "Taragaman the Hungerer" },
+                { id = 432, name = "Jergosh the Invoker" },
+                { id = 433, name = "Bazzalan" },
+            }
+        },
+
+        -- Wailing Caverns
+        {
+            name = "Wailing Caverns",
+            encounters = {
+                -- Add encounters here
+            }
+        },
+
+        -- The Deadmines
+        {
+            name = "The Deadmines",
+            encounters = {
+                -- Add encounters here
+            }
+        },
+
+    }
+
+    for _, instance in ipairs(instances) do
+        for _, encounter in ipairs(instance.encounters) do
+
+            self.encounterData[#self.encounterData + 1] = {
+                id = encounter.id,
+                name = encounter.name,
+                expansion = expansionName,
+                instanceType = instanceType,
+                instance = instance.name,
+            }
+
+        end
+    end
+
 end
