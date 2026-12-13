@@ -534,7 +534,7 @@ function addon:OpenEncounterMappingPopup(mode)
 
         local warning = AceGUI:Create("Label")
         warning:SetText(
-            "|cffff6666WARNING:|r Importing will overwrite any existing music assignments for the encounters included in this file.\nYour other encounter assignments will remain unchanged."
+            "|cffff6666WARNING:|r Importing will overwrite any existing music assignments for the encounters included in the import text.\nYour other encounter assignments will remain unchanged."
         )
         warning:SetFullWidth(true)
         frame:AddChild(warning)
@@ -888,7 +888,7 @@ function addon:BuildEncounterRow(encounter)
         bossName = {
             type = "description",
             name = encounter.name,
-            width = 1.0,
+            width = 0.9,
             order = 1,
         },
 
