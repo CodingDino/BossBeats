@@ -513,6 +513,40 @@ end
 ----
 
 
+function addon:OpenEncounterMapping(encounterID)
+
+    local encounter
+
+    for _, data in ipairs(self.encounterData) do
+        if data.id == encounterID then
+            encounter = data
+            break
+        end
+    end
+
+    if not encounter then
+        return
+    end
+
+    local AceConfigDialog = LibStub("AceConfigDialog-3.0")
+
+    AceConfigDialog:Open("BossBeats")
+
+    C_Timer.After(0, function()
+
+        AceConfigDialog:SelectGroup(
+            "BossBeats",
+            "encounters",
+            "type_" .. encounter.instanceType,
+            "instance_" .. encounter.instance
+        )
+
+    end)
+
+end
+
+
+
 ----
 
 function addon:OpenEncounterMappingPopup(mode)

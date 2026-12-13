@@ -13,7 +13,11 @@ addon.DebugLevel = addon.LOGLEVEL.DEBUG
 addon.LogSerial = 0
 addon.Log = {}
 ----
-
+---
+function addon:Print(...)
+    local text = strjoin(" ", tostringall(...))
+    DEFAULT_CHAT_FRAME:AddMessage("|c"..addon.color.."Boss Beats:|r " .. text)
+end
 
 -- Error --
 ---- displays error in chat

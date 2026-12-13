@@ -4,6 +4,7 @@
 
 ----
 local addon = LibStub("AceAddon-3.0"):NewAddon("BossBeats", "AceConsole-3.0", "AceEvent-3.0",  "AceTimer-3.0")
+addon.color = "ffff80ff"
 ACR = LibStub("AceConfigRegistry-3.0")
 ---BossBeats.Version = GetAddOnMetadata("BossBeats", "Version")
 ----
@@ -117,13 +118,32 @@ function addon:ENCOUNTER_START(eventName, encounterID, encounterName, difficulty
 	else
 		self:Debug("STARTED ENCOUNTER: "..encounterName..". No track found.")
 		-- TODO: Play fallback track if present?
-		-- TODO: Ask player if they want to add the track - button? In chat log? use WoW's hyperlink system and SetItemRef I guess?
+		local message = "No custom music assigned for "..encounterName.." encounter. |Hbossbeats:map:" .. encounterID .. "|h|c"..addon.color.."[Click here to assign music]|r|h"
+
+		self:Print(message)
 	end
 
 
 	
 end
 ----
+
+
+----
+hooksecurefunc("SetItemRef", function(link, text, button, chatFrame)
+
+    local linkType, action, encounterID = strsplit(":", link)
+
+    if linkType ~= "bossbeats" then
+        return
+    end
+
+    if action == "map" then
+        addon:OpenEncounterMapping(tonumber(encounterID))
+    end
+end)
+----
+
 
 
 -- ENCOUNTER_END event --
