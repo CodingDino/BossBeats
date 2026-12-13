@@ -165,10 +165,10 @@ function addon:BuildSettingsSubtable()
 			},
 			musicFolderInput = {
 				type = "input",
-				name = "Music Folder",
+				name = "Custom Music Folder",
 				order = 2,
 				desc = "Where your music is stored. Must be in the Interface folder. Defaults to Interface/Music/",
-				usage = "Usage: Interface/PATH/",
+				usage = "Example: Interface/PATH/",
 				get = function(info) return self.db.profile.musicFolder end,
 				set = function(info,val) 
 					self.db.profile.musicFolder = val
@@ -305,8 +305,9 @@ function addon:BuildBossTrackMapping()
     local args = {
         newTrackInput = {
             type = "input",
-            name = "New Track",
-            desc = "Enter the name or path of a music track and press Enter to add it.",
+            name = "New Music Track",
+            desc = "Enter the name or path of a music track from the custom music folder and press Enter to add it.\nYou must include the file ending (.mp3, etc)\nSet your music folder in the Settings tab.",
+			usage = "Example: filename.mp3",
             order = 1,
             width = 1.5,
 
@@ -622,8 +623,9 @@ function addon:BuildTrackListUI()
     local args = {}
     args.newTrackInput = {
         type = "input",
-        name = "New Track",
-        desc = "Enter the name or path of a music track and press Enter to add it.",
+        name = "New Music Track",
+        desc = "Enter the name or path of a music track from the custom music folder and press Enter to add it.\nYou must include the file ending (.mp3, etc)\nSet your music folder in the Settings tab.",
+        usage = "Example: filename.mp3",
         order = 1,
         width = 1.5,
 
