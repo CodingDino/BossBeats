@@ -124,7 +124,7 @@ function addon:BuildOptionsTable()
 
             trackListUI = {
                 type = "group",
-                name = "Track List",
+                name = "Music List",
                 order = 1,
                 childGroups = "tab",
                 args = self:BuildTrackListUI(),
@@ -307,7 +307,7 @@ function addon:BuildBossTrackMapping()
             type = "input",
             name = "New Track",
             desc = "Enter the name or path of a music track and press Enter to add it.",
-            order = 4,
+            order = 1,
             width = 1.5,
 
             get = function()
@@ -318,6 +318,37 @@ function addon:BuildBossTrackMapping()
                 self:AddTrack(value)
             end,
         },
+
+        importExportSpacer = {
+            type = "description",
+            name = "",
+            order = 1.1,
+            width = 0.4,
+        },
+
+
+        importMappings = {
+            type = "execute",
+            name = "Import Encounters",
+            desc = "Import encounter music assignments from CSV text. Missing tracks will automatically be added to your Music List.",
+            order = 1.2,
+            width = 0.9,
+            func = function()
+                self:OpenEncounterMappingPopup("import")
+            end,
+        },
+
+        exportMappings = {
+            type = "execute",
+            name = "Export Encounters",
+            desc = "Export your encounter music assignments as CSV text.",
+            order = 1.4,
+            width = 0.9,
+            func = function()
+                self:OpenEncounterMappingPopup("export")
+            end,
+        },
+
     }
     
     local groupByExpansion = false -- FOREVER = false, RETAIL = true!
@@ -482,6 +513,109 @@ end
 
 
 ----
+
+function addon:OpenEncounterMappingPopup(mode)
+
+    local AceGUI = LibStub("AceGUI-3.0")
+    local frame = AceGUI:Create("Frame")
+
+    frame:SetTitle(
+        mode == "import"
+        and "Import Encounter Mappings"
+        or "Export Encounter Mappings"
+    )
+
+    frame:SetLayout("Flow")
+    frame:SetWidth(500)
+    frame:SetHeight(400)
+    frame:EnableResize(false)
+
+    if mode == "import" then
+
+        local warning = AceGUI:Create("Label")
+        warning:SetText(
+            "|cffff6666WARNING:|r Importing will overwrite any existing music assignments for the encounters included in this file.\nYour other encounter assignments will remain unchanged."
+        )
+        warning:SetFullWidth(true)
+        frame:AddChild(warning)
+
+    end
+
+    local textBox = AceGUI:Create("MultiLineEditBox")
+
+    textBox:SetLabel(
+        mode == "import"
+        and "Paste encounter mappings below:"
+        or "Copy your encounter mappings below:"
+    )
+
+    textBox:SetNumLines(mode == "import" and 15 or 19)
+    textBox:SetFullWidth(true)
+    textBox:DisableButton(true)
+
+    if mode == "export" then
+        textBox:SetText(self:ExportEncounterMappings())
+        textBox:SetFocus()
+        textBox:HighlightText()
+    end
+
+    frame:AddChild(textBox)
+
+    if mode == "import" then
+
+        local importButton = AceGUI:Create("Button")
+        importButton:SetText("Import")
+        importButton:SetWidth(100)
+
+        importButton:SetCallback("OnClick", function()
+
+            local success, imported, tracksAdded =
+                self:ImportEncounterMappings(textBox:GetText())
+
+            if success then
+
+                UIErrorsFrame:AddMessage(
+                    "Imported " .. imported ..
+                    " encounter mappings. Added " ..
+                    tracksAdded .. " new tracks."
+                )
+
+                frame:Hide()
+
+            else
+
+                UIErrorsFrame:AddMessage(
+                    "Import failed: " .. tostring(imported)
+                )
+
+            end
+
+        end)
+
+        frame:AddChild(importButton)
+
+    else
+
+        local copyInstructions = AceGUI:Create("Label")
+        copyInstructions:SetText(
+            "Press Ctrl+C to copy the selected encounter mappings."
+        )
+        copyInstructions:SetFullWidth(true)
+
+        frame:AddChild(copyInstructions)
+
+    end
+
+    frame:SetCallback("OnClose", function(widget)
+        widget:Release()
+    end)
+
+end
+
+----
+
+
+----
 function addon:BuildTrackListUI()
     -- TODO: Warn user if they are deleting a track that is assigned to an encounter
 
@@ -506,7 +640,7 @@ function addon:BuildTrackListUI()
         type = "description",
         name = "",
         order = 2,
-        width = 0.5,
+        width = 0.4,
     }
 
     args.importMusicList = {
@@ -514,7 +648,7 @@ function addon:BuildTrackListUI()
         name = "Import Music List",
         desc = "Import a music list from CSV text.",
         order = 3,
-        width = 0.8,
+            width = 0.9,
         func = function()
             self:OpenTrackListPopup("import")
         end,
@@ -525,7 +659,7 @@ function addon:BuildTrackListUI()
         name = "Export Music List",
         desc = "Export your music list as CSV text.",
         order = 4,
-        width = 0.8,
+            width = 0.9,
         func = function()
             self:OpenTrackListPopup("export")
         end,

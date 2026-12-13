@@ -230,3 +230,190 @@ function addon:ImportTrackList(importString)
 end
 
 ----
+
+
+
+function addon:ExportEncounterMappings()
+
+    local mapping = self.db.profile.mapping or {}
+    local output = {}
+
+    -- CSV header
+    table.insert(output, "Encounter ID,Track Name")
+
+    -- Sort encounter IDs before exporting.
+    local sortedIDs = {}
+
+    for encounterID, track in pairs(mapping) do
+        if track and track ~= "" then
+            table.insert(sortedIDs, encounterID)
+        end
+    end
+
+    table.sort(sortedIDs, function(a, b)
+        return tonumber(a) < tonumber(b)
+    end)
+
+    for _, encounterID in ipairs(sortedIDs) do
+        local track = mapping[encounterID]
+
+        table.insert(output,
+            EscapeCSV(encounterID) .. "," .. EscapeCSV(track)
+        )
+    end
+
+    return table.concat(output, "\n")
+end
+
+
+
+function addon:ImportEncounterMappings(importString)
+
+    if not importString or importString == "" then
+        return false, "No import data provided."
+    end
+
+    local rows, errorMessage = ParseCSV(importString)
+
+    if not rows then
+        return false, errorMessage
+    end
+
+    -- Build a lookup of valid encounter IDs.
+    local validEncounters = {}
+
+    for _, encounter in ipairs(self.encounterData) do
+        validEncounters[tonumber(encounter.id)] = true
+    end
+
+    -- Ensure saved data exists.
+    if not self.db.profile.mapping then
+        self.db.profile.mapping = {}
+    end
+
+    if not self.db.profile.trackList then
+        self.db.profile.trackList = {}
+    end
+
+    local mapping = self.db.profile.mapping
+    local tracks = self.db.profile.trackList
+
+    -- Build a case-insensitive lookup of existing tracks.
+    local existingTracks = {}
+
+    for _, track in ipairs(tracks) do
+        existingTracks[track:lower()] = true
+    end
+
+    local pendingMappings = {}
+    local pendingTracks = {}
+    local seenEncounters = {}
+
+    local imported = 0
+    local tracksAdded = 0
+
+    -- Validate and collect everything BEFORE modifying saved data.
+    for rowIndex, row in ipairs(rows) do
+
+        -- Ignore completely blank rows.
+        if #row == 1 and row[1]:match("^%s*$") then
+            -- Nothing to do.
+
+        else
+
+            -- Allow an optional CSV header.
+            if rowIndex == 1
+                and row[1] == "Encounter ID"
+                and row[2] == "Track Name"
+                and #row == 2 then
+
+                -- Header row; skip it.
+
+            else
+
+                -- Require exactly two columns.
+                if #row ~= 2 then
+                    return false,
+                        "Invalid CSV format: expected two columns (Encounter ID, Track Name)."
+                end
+
+                -- Clean up the values.
+                local encounterID = tonumber(
+                    (row[1]:gsub("^%s+", ""):gsub("%s+$", ""))
+                )
+
+                local track = row[2]:gsub("^%s+", ""):gsub("%s+$", "")
+
+                -- Validate encounter ID.
+                if not encounterID or encounterID <= 0
+                    or encounterID % 1 ~= 0 then
+
+                    return false,
+                        "Invalid encounter ID on row " .. rowIndex .. "."
+
+                end
+
+                if not validEncounters[encounterID] then
+                    return false,
+                        "Unknown encounter ID: " .. encounterID
+                end
+
+                -- Validate track name.
+                if track == "" then
+                    return false,
+                        "Missing track name on row " .. rowIndex .. "."
+                end
+
+                -- Prevent duplicate encounter assignments in the import.
+                if seenEncounters[encounterID] then
+                    return false,
+                        "Duplicate encounter ID: " .. encounterID
+                end
+
+                seenEncounters[encounterID] = true
+
+                -- Collect the mapping.
+                table.insert(pendingMappings, {
+                    id = encounterID,
+                    track = track,
+                })
+
+                imported = imported + 1
+
+                -- Collect tracks that aren't already in the track list.
+                local trackKey = track:lower()
+
+                if not existingTracks[trackKey] then
+                    existingTracks[trackKey] = true
+                    table.insert(pendingTracks, track)
+                    tracksAdded = tracksAdded + 1
+                end
+
+            end
+        end
+    end
+
+    if imported == 0 then
+        return false, "No encounter mappings found in the import data."
+    end
+
+    -- Apply all validated mappings.
+    for _, entry in ipairs(pendingMappings) do
+        mapping[entry.id] = entry.track
+    end
+
+    -- Add any missing tracks.
+    for _, track in ipairs(pendingTracks) do
+        table.insert(tracks, track)
+    end
+
+    -- Sort the resulting track list.
+    table.sort(tracks, function(a, b)
+        return a:lower() < b:lower()
+    end)
+
+    -- Rebuild the options only once.
+    self:FullOptionsRebuild()
+
+    return true, imported, tracksAdded
+end
