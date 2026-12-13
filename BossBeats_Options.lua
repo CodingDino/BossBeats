@@ -2,6 +2,7 @@
 local addon = LibStub("AceAddon-3.0"):GetAddon("BossBeats")
 ACR = LibStub("AceConfigRegistry-3.0")
 local currentlyTesting = nil
+local iconButtonWidth = 0.27
 
 ----
 StaticPopupDialogs["BOSSBEATS_DELETE_TRACK"] = {
@@ -570,12 +571,12 @@ function addon:BuildTrackListUI()
             type = "execute",
             name = function()
                 if currentlyTesting == trackName then
-                    return "Stop"
+                    return "|TInterface\\AddOns\\BossBeats\\Images\\BossBeatsStopIcon.tga:16:16|t"
                 end
-                return "Test"
-            end,
-            desc = "Test " .. trackName,
-            width = 0.4,
+                return "|TInterface\\AddOns\\BossBeats\\Images\\BossBeatsPlayIcon.tga:16:16|t"
+            end,            
+            desc = "Test " .. trackName.."\n\nPlays the music track to test it. Click the button again to stop the playback.",
+            width = iconButtonWidth,
             order = trackOrder * 4 - 2,
 
             func = function()
@@ -594,9 +595,11 @@ function addon:BuildTrackListUI()
 
         letterGroup.args["delete_" .. trackOrder] = {
             type = "execute",
-            name = "X",
+            name = "|TInterface\\AddOns\\BossBeats\\Images\\BossBeatsTrashIcon.tga:16:16|t",
             desc = "Delete " .. trackName,
-            width = 0.24,
+            
+            desc = "Delete " .. trackName.."\n\nRemoves the music from your music list and unassigns it from all encounters. The music file will remain on your computer.",
+            width = iconButtonWidth,
             order = trackOrder * 4 -1,
             func = function()
                 local mappingCount = 0
@@ -783,8 +786,9 @@ function addon:BuildEncounterRow(encounter)
 
         clearButton = {
             type = "execute",
-            name = "X",
-            width = 0.24,
+            name = "|TInterface\\AddOns\\BossBeats\\Images\\BossBeatsTrashIcon.tga:16:16|t",
+            desc = "Delete\n\nRemoves the music assignment from this encounter. The music track itself will remain in your Music List.",
+            width = iconButtonWidth,
             order = 4,
 
             func = function()

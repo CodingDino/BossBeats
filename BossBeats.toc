@@ -7,7 +7,7 @@
 ## SavedVariablesPerCharacter: BossBeatsCharDB
 ## Version: 1.0.0
 ## X-License: MIT
-
+## IconTexture: Interface\AddOns\BossBeats\Images\BossBeatsIcon.tga
 
 Libraries\Ace3\LibStub\LibStub.lua
 Libraries\Ace3\CallbackHandler-1.0\CallbackHandler-1.0.lua
