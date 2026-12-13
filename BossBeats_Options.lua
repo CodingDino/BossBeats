@@ -5,7 +5,7 @@ local currentlyTesting = nil
 
 ----
 StaticPopupDialogs["BOSSBEATS_DELETE_TRACK"] = {
-    text = "This track is assigned to %d encounters.\n\nDeleting it will remove the music from those encounters.\n\nAre you sure you want to continue?",
+    text = "This music track is assigned to %d encounters.\n\nDeleting it will remove the music from those encounters.\n\nNOTE: This will not remove the music file from your computer - it will only remove the track from the list within this addon.\n\nAre you sure you want to continue?",
     button1 = YES,
     button2 = NO,
 
@@ -20,6 +20,32 @@ StaticPopupDialogs["BOSSBEATS_DELETE_TRACK"] = {
     hideOnEscape = true,
 }
 ----
+StaticPopupDialogs["BOSSBEATS_DELETE_ALL_TRACKS"] = {
+    text = "WARNING: This will delete ALL music tracks from the list and remove them from the encounters using them.\n\nNOTE: This does NOT delete the files from your computer, it only removes them from the list in this addon.\n\nAre you sure you want to continue?",
+    button1 = YES,
+    button2 = NO,
+    OnAccept = function()
+        addon:DeleteAllTracks()
+    end,
+    timeout = 0,
+    whileDead = true,
+    hideOnEscape = true,
+}
+----
+StaticPopupDialogs["BOSSBEATS_DELETE_ALL_MAPPINGS"] = {
+    text = "WARNING: This will remove your music assignments for ALL encounters.\n\nYour overall music track list and files will remain untouched.\n\nAre you sure you want to continue?",
+    button1 = YES,
+    button2 = NO,
+    OnAccept = function()
+        addon:DeleteAllMappings()
+    end,
+    timeout = 0,
+    whileDead = true,
+    hideOnEscape = true,
+}
+----
+
+
 
 
 ----
@@ -34,6 +60,7 @@ local addedOptions = false
 function addon:FullOptionsRebuild()
 
     self:BuildTrackList()
+    self:BuildTrackDropdownValues()
 
 	-- Options Setup --
 	self:BuildOptionsTable()
@@ -193,6 +220,71 @@ function addon:BuildSettingsSubtable()
 					},
 				}
 			},
+
+            -- Data deletion section
+            deleteDataSpacer = {
+                type = "description",
+                name = "\n\n",
+                order = 3.5,
+                fontSize = "medium",
+                width = "full",
+            },
+            deleteDataHeader = {
+                type = "header",
+                name = "Delete Addon Data",
+                order = 4,
+            },
+
+            deleteDataWarning = {
+                type = "description",
+                name = "|cffff6666WARNING: THIS WILL DELETE DATA FOR THE BOSS BEATS ADDON|r",
+                order = 5,
+                fontSize = "medium",
+            },
+
+            deleteDataWarning2 = {
+                type = "description",
+                name = "You may wish to back up your data before continuing.",
+                order = 6,
+                fontSize = "medium"
+            },
+            
+            deleteDataSpacer2 = {
+                type = "description",
+                name = "\n\n",
+                order = 6.5,
+                fontSize = "medium",
+                width = "full",
+            },
+
+            deleteAllTracks = {
+                type = "execute",
+                name = "Delete All Music Tracks From List",
+                desc = "Delete every music track from the list and remove them from the encoutners they are assigned to.\nNOTE: This will not delete the files on your computer, only the list in the addon.",
+                order = 7,
+                width = 1.5,
+                func = function()
+                    StaticPopup_Show("BOSSBEATS_DELETE_ALL_TRACKS")
+                end,
+            },
+
+            deleteButtonsSpacer = {
+                type = "description",
+                name = "",
+                order = 7.5,
+                width = 0.1,
+            },
+
+            deleteAllMappings = {
+                type = "execute",
+                name = "Delete All Encounter Assignments",
+                desc = "Clear all encounter assignments without deleting any music tracks from the overall list.",
+                order = 8,
+                width = 1.5,
+                func = function()
+                    StaticPopup_Show("BOSSBEATS_DELETE_ALL_MAPPINGS")
+                end,
+            },
         }
     return args
 end
@@ -328,12 +420,71 @@ function addon:BuildBossTrackMapping()
 end
 ----
 
+
+----
+function addon:OpenTrackListPopup(mode)
+    local AceGUI = LibStub("AceGUI-3.0")
+    local frame = AceGUI:Create("Frame")
+
+    frame:SetTitle(mode == "import" and "Import Music List" or "Export Music List")
+    frame:SetLayout("Flow")
+    frame:SetWidth(500)
+    frame:SetHeight(400)
+    frame:EnableResize(false)
+
+    local textBox = AceGUI:Create("MultiLineEditBox")
+    textBox:SetLabel(
+        mode == "import" and "Paste music list below:" or "Copy your music list below:"
+    )
+    textBox:SetNumLines(19)
+    textBox:SetFullWidth(true)
+    textBox:DisableButton(true)
+
+    if mode == "export" then
+        textBox:SetText(self:ExportTrackList())
+        textBox:SetFocus()
+        textBox:HighlightText()
+    end
+
+    frame:AddChild(textBox)
+
+    if mode == "import" then
+        local importButton = AceGUI:Create("Button")
+        importButton:SetText("Import")
+        importButton:SetWidth(100)
+        importButton:SetCallback("OnClick", function()
+            local success, added, skipped = self:ImportTrackList(textBox:GetText())
+
+            if success then
+                UIErrorsFrame:AddMessage(
+                    "Imported " .. added .. " tracks. Skipped " .. skipped .. " duplicates."
+                )
+                frame:Hide()
+            else
+                UIErrorsFrame:AddMessage("Import failed: " .. tostring(added))
+            end
+        end)
+
+        frame:AddChild(importButton)
+    else
+        local copyInstructions = AceGUI:Create("Label")
+        copyInstructions:SetText("Press Ctrl+C to copy the selected music list.")
+        copyInstructions:SetFullWidth(true)
+        frame:AddChild(copyInstructions)
+    end
+
+    frame:SetCallback("OnClose", function(widget)
+        widget:Release()
+    end)
+end
+----
+
+
 ----
 function addon:BuildTrackListUI()
     -- TODO: Warn user if they are deleting a track that is assigned to an encounter
 
     local args = {}
-
     args.newTrackInput = {
         type = "input",
         name = "New Track",
@@ -347,6 +498,35 @@ function addon:BuildTrackListUI()
 
         set = function(_, value)
             self:AddTrack(value)
+        end,
+    }
+
+    args.importExportSpacer = {
+        type = "description",
+        name = "",
+        order = 2,
+        width = 0.5,
+    }
+
+    args.importMusicList = {
+        type = "execute",
+        name = "Import Music List",
+        desc = "Import a music list from CSV text.",
+        order = 3,
+        width = 0.8,
+        func = function()
+            self:OpenTrackListPopup("import")
+        end,
+    }
+
+    args.exportMusicList = {
+        type = "execute",
+        name = "Export Music List",
+        desc = "Export your music list as CSV text.",
+        order = 4,
+        width = 0.8,
+        func = function()
+            self:OpenTrackListPopup("export")
         end,
     }
 
@@ -366,7 +546,7 @@ function addon:BuildTrackListUI()
             args[firstLetter] = {
                 type = "group",
                 name = firstLetter,
-                order = string.byte(firstLetter),
+                order = string.byte(firstLetter)+3,
                 args = {},
             }
 
@@ -482,7 +662,7 @@ end
 
 
 ----
-function addon:DeleteTrack(trackName)
+function addon:DeleteTrack(trackName, skipRebuild, suppressMessage)
     -- Remove the track from any encounter mappings.
     for encounterID, mappedTrack in pairs(self.db.profile.mapping) do
         if mappedTrack == trackName then
@@ -504,9 +684,60 @@ function addon:DeleteTrack(trackName)
         currentlyTesting = nil
     end
 
-    UIErrorsFrame:AddMessage("Track removed!")
+    if not suppressMessage then
+        UIErrorsFrame:AddMessage("Track removed!")
+    end
+
+    if not skipRebuild then
+        self:FullOptionsRebuild()
+    end
+end
+----
+
+----
+function addon:DeleteAllTracks()
+
+    -- Copy the track list so it can be safely modified during iteration.
+    local tracks = {}
+
+    for _, track in ipairs(self.db.profile.trackList) do
+        table.insert(tracks, track)
+    end
+
+    -- Delete each track and its associated mappings.
+    for _, track in ipairs(tracks) do
+        self:DeleteTrack(track, true, true)
+    end
 
     self:FullOptionsRebuild()
+
+    UIErrorsFrame:AddMessage("All tracks and their mappings deleted!")
+end
+----
+
+----
+function addon:DeleteAllMappings()
+
+    self.db.profile.mapping = {}
+
+    self:FullOptionsRebuild()
+
+    UIErrorsFrame:AddMessage("All encounter mappings deleted!")
+end
+----
+
+----
+function addon:BuildTrackDropdownValues()
+
+    local values = {}
+
+    for _, track in ipairs(self.db.profile.trackList) do
+        values[track] = track
+    end
+
+    self.trackDropdownValues = values
+
+    return values
 end
 ----
 
@@ -531,13 +762,7 @@ function addon:BuildEncounterRow(encounter)
             order = 2,
 
             values = function()
-                local values = {}
-
-                for _, file in ipairs(self.db.profile.trackList) do
-                    values[file] = file
-                end
-
-                return values
+                return self.trackDropdownValues
             end,
 
             get = function()
