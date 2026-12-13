@@ -34,6 +34,9 @@ BossBeats.lua
 BossBeats_Log.lua
 BossBeats_EncounterData.lua
 BossBeats_Options.lua
+BossBeats_OptionsEncounters.lua
+BossBeats_OptionsTrackList.lua
+BossBeats_OptionsSettings.lua
 BossBeats_ImportExport.lua
 
 BossBeats_ForeverEncounters.lua
