@@ -17,12 +17,11 @@ function addon:FullOptionsRebuild()
 
 	-- Options Setup --
 	self:BuildOptionsTable()
-	LibStub("AceConfig-3.0"):RegisterOptionsTable("BossBeats", self.options, {"bossbeats", "bb"})
+	LibStub("AceConfig-3.0"):RegisterOptionsTable("BossBeats", self.options)
 	if not addedOptions then
         LibStub("AceConfigDialog-3.0"):AddToBlizOptions("BossBeats", "Boss Beats")
         addedOptions = true
     end
-    self:RegisterChatCommand("bb", "OpenOptions")
 	ACR:NotifyChange("BossBeats")
 	
 end

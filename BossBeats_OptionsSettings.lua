@@ -22,6 +22,33 @@ function addon:BuildSettingsSubtable()
 					end
 				end
 			},
+
+            debugLevelDropdown = {
+                type = "select",
+                name = "Debug Level",
+                order = 1.5,
+                desc = "Set how much debugging information Boss Beats displays.",
+                values = {
+                    [addon.LOGLEVEL.NONE] = "NONE",
+                    [addon.LOGLEVEL.ERROR] = "ERROR",
+                    [addon.LOGLEVEL.WARNING] = "WARNING",
+                    [addon.LOGLEVEL.DEBUG] = "DEBUG",
+                },
+                get = function(info)
+                    return self.db.profile.debugLevel
+                end,
+                set = function(info, val)
+                    self.db.profile.debugLevel = val
+                    self.DebugLevel = val
+                end,
+            },
+            debugLevelSpacer = {
+                type = "description",
+                name = "",
+                order = 1.75,
+                width = 0.1,
+            },
+
 			musicFolderInput = {
 				type = "input",
 				name = "Custom Music Folder",
@@ -64,6 +91,13 @@ function addon:BuildSettingsSubtable()
 						end,
 						disabled = function() return not self.db.profile.useEncounterVolume end
 					},
+                    volumeSpacer = {
+                        type = "description",
+                        name = "",
+                        order = 2.75,
+                        width = 0.1,
+                    },
+
 					fadeOutDurationSlider = {
 						type = "range",
 						name = "Fade Out Duration",

@@ -20,9 +20,6 @@ StaticPopupDialogs["BOSSBEATS_DELETE_ALL_MAPPINGS"] = {
 
 function addon:BuildBossTrackMapping()
 
-    self:Debug("BuildBossTrackMapping called")
-    self:Debug("encounter count:", self.encounterData and #self.encounterData or "NIL")
-
     local expansionCount = 1
     local typeCount = {}
     local instanceCount = {}

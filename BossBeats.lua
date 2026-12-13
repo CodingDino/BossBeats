@@ -10,33 +10,37 @@ ACR = LibStub("AceConfigRegistry-3.0")
 ----
 
 
-----
-addon.defaults = {
-    profile =  {
-		enabled = true,
-		musicFolder = "Interface/Music/",
-		mapping = {},
-		customMappingOrder = {},
-        useEncounterVolume = false,  -- TOGGLE ON/OFF
-        encounterVolume = 0.5,       -- default volume 50%
-        previousVolume = nil,        -- to store volume before encounter
-		fadeOutDuration = 3
-    },
-}
-----
-
-
 -- OnInitialize --
 ---- Called before all addons have loaded, but after saved variables have loaded. --
-function addon:OnInitialize()	
-	self:Debug("OnInitialize()");
+function addon:OnInitialize()
+	self:Debug("OnInitialize()");	
+
+	----
+	addon.defaults = {
+		profile =  {
+			enabled = true,
+			debugLevel = addon.LOGLEVEL.ERROR,
+			musicFolder = "Interface/Music/",
+			mapping = {},
+			customMappingOrder = {},
+			useEncounterVolume = false,  -- TOGGLE ON/OFF
+			encounterVolume = 0.5,       -- default volume 50%
+			previousVolume = nil,        -- to store volume before encounter
+			fadeOutDuration = 3
+		},
+	}
+	----
 
 	-- Load settings --
 	self.db = LibStub("AceDB-3.0"):New("BossBeatsData", self.defaults, true) -- Creates DB object to use with Ace
-	
+
 	self:RegisterEvents( {
 		"ENCOUNTER_START", "ENCOUNTER_END", "PLAYER_LOGIN"
 	})
+
+	self:RegisterChatCommands()
+
+	self:Print("Welcome to Boss Beats! Type /bb to see your custom music assignments.")
 end
 ----
 
@@ -70,25 +74,9 @@ end
 -- RegistChatCommands --
 ---- Registers chat commands using AceConsole
 function addon:RegisterChatCommands()
-	self:RegisterChatCommand("bb", "ChatCommand")
-	self:RegisterChatCommand("bossbeats", "ChatCommand")
-	self:RegisterChatCommand("BossBeats", "ChatCommand")
+	self:RegisterChatCommand("bb", "OpenOptions")
+	self:RegisterChatCommand("bossbeats", "OpenOptions")
 end
-----
-
-
-
-
--- ChatCommand --
----- Handles chat commands
-function addon:ChatCommand(input)
-    if not input or input:trim() == "" then
-		LibStub("AceConfigDialog-3.0"):Open("BossBeats")
-    else
-        LibStub("AceConfigCmd-3.0"):HandleCommand("bb", "BossBeats", input)
-    end
-end
-----
 
 
 -- ENCOUNTER_START event --
