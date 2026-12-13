@@ -75,7 +75,12 @@ function addon:BuildBossTrackMapping()
 
     }
     
-    local groupByExpansion = false -- FOREVER = false, RETAIL = true!
+    local groupByExpansion = true -- FOREVER = false, RETAIL = true!
+
+    if WOW_PROJECT_ID == WOW_PROJECT_CAMELOT or WOW_PROJECT_ID == WOW_PROJECT_CLASSIC then
+        groupByExpansion = false
+    end
+
 
     if not groupByExpansion then
         local expansionKey = "ALL"

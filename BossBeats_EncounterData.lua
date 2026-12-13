@@ -3,13 +3,14 @@ local addon = LibStub("AceAddon-3.0"):GetAddon("BossBeats")
 
 -- Encounter defines
 ----
-addon.INSTANCE_TYPE = {};
-addon.INSTANCE_TYPE.RAID = "Raid";
-addon.INSTANCE_TYPE.DUNGEON = "Dungeon";
-addon.INSTANCE_TYPE.DELVE = "Delve";
-addon.INSTANCE_TYPE.SCENARIO = "Scenario";
-addon.INSTANCE_TYPE.OUTDOOR = "Outdoor";
-addon.INSTANCE_TYPE.CUSTOM = "Custom";
+addon.INSTANCE_TYPE = {
+    RAID = "Raid",
+    DUNGEON = "Dungeon",
+    DELVE = "Delve",
+    SCENARIO = "Scenario",
+    OUTDOOR = "Outdoor",
+    CUSTOM = "Custom",
+}
 ----
 
 
@@ -45,7 +46,9 @@ function addon:BuildEncounterDatabase()
     -- Manually build additional encounter data
 
     -- FOREVER ONLY
-    self:BuildManualEncounters_Forever_Instance()
+    if WOW_PROJECT_ID == WOW_PROJECT_CAMELOT then
+        self:BuildManualEncounters_Forever_Instance()
+    end
 
     self:Debug("Encounter database contains " .. #self.encounterData .. " encounters.", addon.LOGLEVEL.DEBUG)
 
