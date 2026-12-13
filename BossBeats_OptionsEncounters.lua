@@ -47,7 +47,7 @@ function addon:BuildBossTrackMapping()
             type = "description",
             name = "",
             order = 1.1,
-            width = 0.4,
+            width = 0.3,
         },
 
 
@@ -329,7 +329,7 @@ function addon:BuildEncounterRow(encounter)
         trackSelect = {
             type = "select",
             name = "",
-            width = 1.3,
+            width = 1.1,
             order = 2,
 
             values = function()

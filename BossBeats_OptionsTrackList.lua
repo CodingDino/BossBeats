@@ -86,7 +86,7 @@ function addon:BuildTrackListUI()
         type = "description",
         name = "",
         order = 2,
-        width = 0.4,
+        width = 0.3,
     }
 
     args.importMusicList = {
