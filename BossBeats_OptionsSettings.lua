@@ -23,31 +23,6 @@ function addon:BuildSettingsSubtable()
 				end
 			},
 
-            debugLevelDropdown = {
-                type = "select",
-                name = "Debug Level",
-                order = 1.5,
-                desc = "Set how much debugging information Boss Beats displays.",
-                values = {
-                    [addon.LOGLEVEL.NONE] = "NONE",
-                    [addon.LOGLEVEL.ERROR] = "ERROR",
-                    [addon.LOGLEVEL.WARNING] = "WARNING",
-                    [addon.LOGLEVEL.DEBUG] = "DEBUG",
-                },
-                get = function(info)
-                    return self.db.profile.debugLevel
-                end,
-                set = function(info, val)
-                    self.db.profile.debugLevel = val
-                    self.DebugLevel = val
-                end,
-            },
-            debugLevelSpacer = {
-                type = "description",
-                name = "",
-                order = 1.75,
-                width = 0.1,
-            },
 
 			musicFolderInput = {
 				type = "input",
@@ -179,6 +154,133 @@ function addon:BuildSettingsSubtable()
                     StaticPopup_Show("BOSSBEATS_DELETE_ALL_MAPPINGS")
                 end,
             },
+
+
+            -- Debug section
+            deleteDataSpacer = {
+                type = "description",
+                name = "\n\n",
+                order = 9,
+                fontSize = "medium",
+                width = "full",
+            },
+            deleteDataHeader = {
+                type = "header",
+                name = "Debug",
+                order = 10,
+            },
+
+            
+            debugLevelDropdown = {
+                type = "select",
+                name = "Debug Level",
+                order = 11,
+                desc = "Set how much debugging information Boss Beats displays.",
+                values = {
+                    [addon.LOGLEVEL.NONE] = "NONE",
+                    [addon.LOGLEVEL.ERROR] = "ERROR",
+                    [addon.LOGLEVEL.WARNING] = "WARNING",
+                    [addon.LOGLEVEL.DEBUG] = "DEBUG",
+                },
+                get = function(info)
+                    return self.db.profile.debugLevel
+                end,
+                set = function(info, val)
+                    self.db.profile.debugLevel = val
+                    self.DebugLevel = val
+                end,
+            },
+
+            debugLevelSpacer = {
+                type = "description",
+                name = "",
+                order = 12,
+                width = 0.1,
+            },
+
+            exportRawEncounters = {
+                type = "execute",
+                name = "Export Raw Encounters",
+                desc = "Export all encounter names and IDs found in the Encounter Journal and manual encounter definitions. Debug use only.",
+                order = 13,
+                width = 1.2,
+                func = function()
+                    self:OpenRawEncounterDataPopup()
+                end,
+            },
         }
     return args
+end
+
+
+function addon:OpenRawEncounterDataPopup()
+
+    local AceGUI = LibStub("AceGUI-3.0")
+    local frame = AceGUI:Create("Frame")
+
+    frame:SetTitle("Export Raw Encounter Data")
+    frame:SetLayout("Flow")
+    frame:SetWidth(600)
+    frame:SetHeight(450)
+    frame:EnableResize(false)
+
+    local textBox = AceGUI:Create("MultiLineEditBox")
+
+    textBox:SetLabel("Copy raw encounter data below:")
+    textBox:SetNumLines(22)
+    textBox:SetFullWidth(true)
+    textBox:DisableButton(true)
+
+    textBox:SetText(self:ExportRawEncounterData())
+    textBox:SetFocus()
+    textBox:HighlightText()
+
+    frame:AddChild(textBox)
+
+    local copyInstructions = AceGUI:Create("Label")
+    copyInstructions:SetText(
+        "Press Ctrl+C to copy the selected encounter data."
+    )
+    copyInstructions:SetFullWidth(true)
+
+    frame:AddChild(copyInstructions)
+
+    frame:SetCallback("OnClose", function(widget)
+        widget:Release()
+    end)
+
+end
+
+function addon:ExportRawEncounterData()
+
+    local lines = {
+        "Encounter ID,Encounter Name,Expansion,Instance Type,Instance"
+    }
+
+    for _, encounter in ipairs(self.encounterData) do
+
+        -- Escape CSV fields containing commas, quotes or newlines
+        local function EscapeCSV(value)
+            value = tostring(value or "")
+            value = value:gsub('"', '""')
+
+            if value:find('[,"\n\r]') then
+                value = '"' .. value .. '"'
+            end
+
+            return value
+        end
+
+        lines[#lines + 1] = table.concat({
+            EscapeCSV(encounter.id),
+            EscapeCSV(encounter.name),
+            EscapeCSV(encounter.expansion),
+            EscapeCSV(encounter.instanceType),
+            EscapeCSV(encounter.instance),
+        }, ",")
+
+    end
+
+    return table.concat(lines, "\n")
+
 end
