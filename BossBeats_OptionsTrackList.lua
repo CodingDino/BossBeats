@@ -1,7 +1,7 @@
 
 local addon = LibStub("AceAddon-3.0"):GetAddon("BossBeats")
 ACR = LibStub("AceConfigRegistry-3.0")
-local iconButtonWidth = 0.27
+local iconButtonWidth = 0.28
 local currentlyTesting = nil
 
 
