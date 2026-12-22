@@ -104,7 +104,25 @@ function addon:BuildManualEncounters_Forever_Instance()
     local expansionName = "Forever"
     local instanceType = self.INSTANCE_TYPE.DUNGEON
 
-    local instances = self:GetForeverInstances()
+    local instances = self:GetForeverDungeons()
+
+    for _, instance in ipairs(instances) do
+        for _, encounter in ipairs(instance.encounters) do
+
+            self.encounterData[#self.encounterData + 1] = {
+                id = encounter.id,
+                name = encounter.name,
+                expansion = expansionName,
+                instanceType = instanceType,
+                instance = instance.name,
+            }
+
+        end
+    end
+
+    local instanceType = self.INSTANCE_TYPE.RAID
+
+    local instances = self:GetForeverRaids()
 
     for _, instance in ipairs(instances) do
         for _, encounter in ipairs(instance.encounters) do

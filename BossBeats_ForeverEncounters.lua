@@ -3,7 +3,7 @@ local addon = LibStub("AceAddon-3.0"):GetAddon("BossBeats")
 
 
 
-function addon:GetForeverInstances()
+function addon:GetForeverDungeons()
 
     local instances = {
 
@@ -448,3 +448,54 @@ function addon:GetForeverInstances()
 
     return instances;
 end 
+
+function addon:GetForeverRaids()
+    local instances = {
+
+        -- Barrow Deeps
+        {
+            name = "Barrow Deeps",
+            encounters = {
+                { id = 3491, name = "Chillhowl" },
+                { id = 3483, name = "Well of Sorrow" },
+                { id = 3484, name = "Amethrax" },
+                { id = 3489, name = "Khalith the Dreadspinner" },
+                { id = 3486, name = "Elder Tangleclaw" },
+                { id = 3485, name = "Ravus and Darlissa" },
+                { id = 3487, name = "Del'lynar Songwood" },
+                { id = 3490, name = "Sonya Darkhallow" },
+            }
+        },
+
+        -- Hyjal Summit
+        {
+            name = "Hyjal Summit",
+            encounters = {
+                { id = 3337, name = "Bandalar, Summit Guardian" },
+                { id = 3338, name = "Old Gloomlurker" },
+                { id = 3339, name = "Time-Lost Battalion" },
+                { id = 3340, name = "Sylvestris and Stormwraith" },
+                { id = 3341, name = "Priestess of the Eclipse" },
+                { id = 3342, name = "The Restoration of Ala'ro" },
+                { id = 3343, name = "Tracker Stillwind" },
+                { id = 3344, name = "Ancient of Decay" },
+                { id = 3345, name = "Gharalis the Abyssal" },
+                { id = 3346, name = "Kathris the Haunted" },
+                { id = 3347, name = "Council of Thorns" },
+                { id = 3348, name = "Nythus the Dreambound" },
+                { id = 3349, name = "The Wild King" },
+            }
+        },
+
+        -- Onyxia's Lair
+        {
+            name = "Onyxia's Lair",
+            encounters = {
+                { id = 1084, name = "Onyxia" },
+            }
+        },
+
+    }
+
+    return instances;
+end
