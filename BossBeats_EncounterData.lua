@@ -25,21 +25,17 @@ function addon:BuildEncounterDatabase()
 	for tier = numTiers, 1, -1  do
 		local tierName = EJ_GetTierInfo(tier)
 
-        -- TODO: How to handle other languages?!
-        if tierName ~= "Current Season" then
-            
-            -- TODO: Exclude Current Tier
+        -- TODO: Exclude "Keystone Dungeons"
 
-            --print("=== TIER:", tier, tierName, "===")
+        --print("=== TIER:", tier, tierName, "===")
 
-            EJ_SelectTier(tier)
+        EJ_SelectTier(tier)
 
-            -- RAIDS
-            self:BuildEncountersForTier(tierName, self.INSTANCE_TYPE.RAID)
+        -- RAIDS
+        self:BuildEncountersForTier(tierName, self.INSTANCE_TYPE.RAID)
 
-            -- DUNGEONS
-            self:BuildEncountersForTier(tierName, self.INSTANCE_TYPE.DUNGEON)
-        end
+        -- DUNGEONS
+        self:BuildEncountersForTier(tierName, self.INSTANCE_TYPE.DUNGEON)
 
 	end
 
