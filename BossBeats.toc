@@ -1,7 +1,7 @@
 ## Interface: 16001, 120000
 ## Title: Boss Beats
 ## Category: Audio
-## Notes: Plays your custom music for boss fights
+## Notes: Music for fighting! Custom tracks from your own music library for each boss.
 ## Author: Bounder Games
 ## SavedVariables: BossBeatsData
 ## SavedVariablesPerCharacter: BossBeatsCharDB
