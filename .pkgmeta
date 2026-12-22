@@ -1,0 +1,7 @@
+package-as: BossBeats
+
+ignore:
+    - .git
+    - .gitignore
+    - .gitattributes
+    - .vscode

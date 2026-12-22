@@ -5,7 +5,7 @@
 ## Author: Bounder Games
 ## SavedVariables: BossBeatsData
 ## SavedVariablesPerCharacter: BossBeatsCharDB
-## Version: 1.0.0
+## Version: @project-version@
 ## X-License: MIT
 ## IconTexture: Interface\AddOns\BossBeats\Images\BossBeatsIcon.tga
 
