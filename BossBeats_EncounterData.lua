@@ -64,31 +64,33 @@ function addon:BuildEncountersForTier(expansionName, instanceType)
             break
         end
 
-        --print("Instance:", instanceIndex, intanceID, instanceName)
+        if instanceName ~= "Keystone Dungeons" then
+            --print("Instance:", instanceIndex, intanceID, instanceName)
 
-        EJ_SelectInstance(intanceID)
+            EJ_SelectInstance(intanceID)
 
-        local encounterIndex = 1
+            local encounterIndex = 1
 
-        while true do
-            local encounterName, _, _, _, _, _, dungeonEncounterID =
-                EJ_GetEncounterInfoByIndex(encounterIndex, intanceID)
+            while true do
+                local encounterName, _, _, _, _, _, dungeonEncounterID =
+                    EJ_GetEncounterInfoByIndex(encounterIndex, intanceID)
 
-            if not encounterName or not dungeonEncounterID then
-                break
+                if not encounterName or not dungeonEncounterID then
+                    break
+                end
+
+                --print("  Encounter:", encounterIndex, encounterName, dungeonEncounterID)
+
+                self.encounterData[#self.encounterData + 1] = {
+                    id = dungeonEncounterID,
+                    name = encounterName,
+                    expansion = expansionName,
+                    instanceType = instanceType,
+                    instance = instanceName,
+                }
+
+                encounterIndex = encounterIndex + 1
             end
-
-            --print("  Encounter:", encounterIndex, encounterName, dungeonEncounterID)
-
-            self.encounterData[#self.encounterData + 1] = {
-                id = dungeonEncounterID,
-                name = encounterName,
-                expansion = expansionName,
-                instanceType = instanceType,
-                instance = instanceName,
-            }
-
-            encounterIndex = encounterIndex + 1
         end
 
         instanceIndex = instanceIndex + 1
